@@ -43,4 +43,4 @@ Active Directory lab and purple-team detection exercises: [github.com/slim92code
 
 ---
 
-*All reports are self-written analyst notes based on the LetsDefend platform's case data. Raw platform PDFs are not included. LetsDefend profile serves as provenance: [app.letsdefend.io/user/slim92code](https://app.letsdefend.io/user/slim92code)*
+*All reports are self-written analyst notes based on the LetsDefend platform's case data. Raw platform PDFs are not included. LetsDefend profile serves as provenance: [app.letsdefend.io/user/slim92code](https://app.letsdefend.io/user/stevaprogramiranje)*
