@@ -4,7 +4,7 @@
 
 Each report follows a consistent 8-section format: Alert summary · Triage questions · Investigation · IOCs (defanged) · MITRE ATT&CK · Timeline · Verdict · Containment & escalation. Where the platform's own MITRE mapping was incomplete or used a parent technique instead of the correct sub-technique, the correction is flagged inline with *(not in PDF - added)* or *(PDF lists Txxx - corrected)*.
 
-**Analyst:** Stevan Mrkšić - [LetsDefend profile](https://app.letsdefend.io/user/slim92code)
+**Analyst:** Stevan Mrkšić - [LetsDefend profile]([https://app.letsdefend.io/user/slim92code](https://app.letsdefend.io/user/stevaprogramiranje)
 
 ---
 
@@ -40,7 +40,3 @@ Each report follows a consistent 8-section format: Alert summary · Triage quest
 ## Related work
 
 Active Directory lab and purple-team detection exercises: [github.com/slim92code/purple-team-lab](https://github.com/slim92code/purple-team-lab)
-
----
-
-*All reports are self-written analyst notes based on the LetsDefend platform's case data. Raw platform PDFs are not included. LetsDefend profile serves as provenance: [app.letsdefend.io/user/slim92code](https://app.letsdefend.io/user/stevaprogramiranje)*
