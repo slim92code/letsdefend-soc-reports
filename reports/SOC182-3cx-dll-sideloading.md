@@ -5,18 +5,18 @@
 | Field | Value |
 |---|---|
 | Rule | 3CX DLL-Sideloading Attack Detected |
-| Severity | High → **Critical** (reassessed, see §7) |
+| Severity | High → **Critical** (reassessed) |
 | Host | Adriana · 172.16.17.96 · Windows 10 |
 | Malicious file | ffmpeg.dll (trojanized via supply chain) |
 | EDR Action | Allowed |
-| Alert time | 2023-04-03 13:26 PM |
+| Alert time | 2023-04-03 13:26 |
 | **Verdict** | **True Positive - supply-chain compromise; DPRK / Lazarus Group; escalate immediately** |
 
 ---
 
 ## 1. Alert summary
 
-The EDR flagged a malicious `ffmpeg.dll` loaded by the 3CX desktop application. This is the 2023 3CX supply chain attack (SmoothOperator / X_TRADER): a trojanized installer distributed via 3CX's official update mechanism delivered a malicious DLL alongside the legitimate application, which was then side-loaded to execute a multi-stage shellcode payload and establish C2 communications. The attack is attributed to **Lazarus Group / Diamond Sleet / UNC4736 (DPRK)**. The host auto-updated to the clean version 18.12.422 four minutes after the malicious version executed, but the malicious DLL had already run.
+The EDR flagged a malicious `ffmpeg.dll` in the 3CX desktop application directory (trigger reason: "Compromised 3CX application IOC detected"). This is the 2023 3CX supply chain attack (SmoothOperator), attributed to UNC4736, a North Korean cluster under the Lazarus Group umbrella. The host auto-updated to the clean version 18.12.422 four minutes after the trojanized installer ran. The DLL load is not logged; execution is assumed.
 
 ---
 
@@ -34,47 +34,47 @@ The EDR flagged a malicious `ffmpeg.dll` loaded by the 3CX desktop application. 
 
 **3.1 Malicious installer execution**
 
-Process telemetry at **2023-04-03 13:26:37** records:
+Process telemetry at 2023-04-03 13:26:37:
 
 ```
 Process:   cmd.exe (PID 6816)
 Parent:    explorer.exe
-Command:   msiexec /i 3cxdesktopapp-18.12.416.msi
-User:      Adriana
+Command:   "C:\Windows\system32\cmd.exe" msiexec /i C:/Users/LetsDefend/Downloads/3cxdesktopapp-18.12.416.msi
+User:      EC2AMAZ-ILGVOIN\LetsDefend
 ```
 
-The user (or an automated update mechanism) executed the malicious 3CX installer version 18.12.416 via Windows Explorer. This is the trojanized installer confirmed in Mandiant, CrowdStrike, and SentinelOne threat intelligence as containing the supply-chain payload.
+3CX installer version 18.12.416 was run from the Downloads folder. This is the trojanized version named in Mandiant, CrowdStrike and SentinelOne reporting.
 
 **3.2 Malicious DLL confirmed by hash**
 
-The EDR alert flagged `ffmpeg.dll` loaded from the 3CX application directory. Hash verification:
+The flagged `ffmpeg.dll` was in `C:/Users/LetsDefend/AppData/Local/Programs/3CXDesktopApp/app-18.12.416/`.
 
 - **ffmpeg.dll SHA256:** `7986bbaee8940da11ce089383521ab420c443ab7b15ed42aed91fd31ce833896`
-- **VirusTotal:** **51/70 malicious** - family labels include: Trojan.Win64.KNOTWEED, Win64/TrojanDropper.Agent, Lazarus, XTrader - consistent with Lazarus Group DLL side-loading tooling.
+- **VirusTotal:** 51/70 malicious - Trojan.SupplyChainAgent.E (BitDefender, Arcabit), Win32:SamScissors-A [Drp] (Avast, AVG), Trojan:Win64/DllHijack (Alibaba), W32.APT3CXDLL1.Trojan (Bkav Pro).
 
 - **3CX MSI installer SHA256:** `59e1edf4d82fae4978e97512b0331b7eb21dd4b838b850ba46794d9c7a2c0983`
-- **VirusTotal:** Flagged as the known-malicious 18.12.416 installer.
+- Still present in the user's Downloads folder. No VirusTotal lookup for the MSI.
 
 **3.3 Auto-update window**
 
-At **13:30**, the 3CX application automatically updated to version 18.12.422 (the clean, patched version released by 3CX after the compromise was disclosed). The window between malicious execution (13:26:37) and the auto-update (13:30) is approximately **4 minutes** - during which the malicious DLL was loaded and the payload had time to run.
+`Squirrel-Update.txt` shows the application auto-updating to version 18.12.422 (clean) between 13:30:25 and 13:31:00. The new version is written to `app-18.12.422` and the old version folder is removed, so `app-18.12.416/ffmpeg.dll` is no longer on disk. The window between the installer run (13:26:37) and the update is about 4 minutes. The DLL load by `3CXDesktopApp.exe` is not logged. The updater call at 13:30:25 references the `18.12.416` update feed, so the 18.12.416 application is assumed to have run.
 
 **3.4 DLL side-loading mechanism**
 
-The 3CX desktop application loads `ffmpeg.dll` from its application directory as part of normal startup. In the trojanized installer, `ffmpeg.dll` was replaced with a malicious version that:
-1. Reads an encrypted shellcode blob from an `.ico` file in the same directory
-2. Decrypts and executes the shellcode in memory
-3. Reaches out to C2 infrastructure for the next stage payload
+3CX loads `ffmpeg.dll` from its application directory at startup. The trojanized `ffmpeg.dll`:
+1. Reads RC4-encrypted shellcode appended to `d3dcompiler_47.dll` in the same directory
+2. Decrypts the shellcode and runs it in memory, where it reflectively loads an embedded DLL
+3. After a delay of 7 days or more, downloads `.ico` files from GitHub whose appended data holds the encrypted C2 URLs, then contacts C2 for the next stage
 
-The legitimate application continues to function normally - the side-loading is invisible to the user.
+The application keeps working normally for the user.
 
 **3.5 Network telemetry**
 
-The proxy and network action logs were reviewed for outbound connections from Adriana (172.16.17.96) in the 13:26–13:30 window. Connections to known Lazarus/SmoothOperator C2 domains and IPs were checked against published IOC lists (CrowdStrike, SentinelOne, Volexity). Log details from the specific case are not further specified, but C2 activity consistent with the SmoothOperator campaign is expected given the payload's documented behavior.
+No proxy, firewall or network records for Adriana (172.16.17.96) in the 13:26-13:31 window. None is expected there: public SmoothOperator reporting (CrowdStrike, SentinelOne, Volexity) documents HTTPS C2 for this payload only after a delay of 7 days or more, and the update removed the trojanized DLL at 13:30. C2 is therefore not mapped.
 
 **3.6 Attribution**
 
-The 3CX supply-chain attack (March–April 2023) was attributed by Mandiant, CrowdStrike, and the U.S. Cybersecurity and Infrastructure Security Agency (CISA) to **UNC4736 / Diamond Sleet / Lazarus Group** - a threat actor assessed with high confidence as operating on behalf of the **Democratic People's Republic of Korea (DPRK)**. This was a second-stage supply chain attack: UNC4736 first compromised the X_TRADER software package to gain access to a 3CX employee's development machine, then used that access to trojanize the 3CX installer.
+Mandiant attributes the 3CX supply-chain attack (March-April 2023) to UNC4736, and CrowdStrike to a North Korean actor as well. MITRE ATT&CK tracks UNC4736 as AppleJeus (also Citrine Sleet), under the wider Lazarus Group umbrella. UNC4736 first compromised the X_TRADER software package to reach a 3CX employee's development machine, then trojanized the 3CX installer.
 
 ---
 
@@ -87,8 +87,8 @@ The 3CX supply-chain attack (March–April 2023) was attributed by Mandiant, Cro
 | File | ffmpeg.dll | Malicious DLL in 3CX application directory |
 | File | 3cxdesktopapp-18.12.416.msi | Trojanized installer |
 | Host | Adriana / 172.16.17.96 | Infected host |
-| Threat Actor | Lazarus Group / Diamond Sleet / UNC4736 | DPRK-attributed APT |
-| CVE | N/A - supply chain attack, not a software CVE |
+| Threat Actor | UNC4736 (AppleJeus, Citrine Sleet), under Lazarus Group | DPRK-attributed APT |
+| CVE | N/A | Supply chain attack, not a software CVE |
 
 ---
 
@@ -96,12 +96,11 @@ The 3CX supply-chain attack (March–April 2023) was attributed by Mandiant, Cro
 
 | Tactic | Technique | Notes |
 |---|---|---|
-| Initial Access | T1195.002 - Supply Chain Compromise: Compromise Software Supply Chain | Trojanized 3CX installer distributed via official update mechanism *(PDF lists T1195 - T1195.002 is the correct sub-technique for software supply chain)* |
-| Execution | T1204.002 - User Execution: Malicious File | User/update mechanism ran the trojanized MSI *(PDF lists T1204 - T1204.002 more specific)* |
-| Defense Evasion | T1574.002 - Hijack Execution Flow: DLL Side-Loading | ffmpeg.dll side-loaded by legitimate 3CX application *(PDF lists T1574 - T1574.002 is the correct sub-technique; the alert is named for this technique yet the PDF omits the specific sub-technique)* |
-| Defense Evasion | T1553.002 - Subvert Trust Controls: Code Signing | Trojanized installer was signed with 3CX's valid certificate *(not in PDF - added; code-signing bypass is a key reason this attack bypassed many security controls)* |
-| Execution | T1055 - Process Injection | Shellcode injected into memory by malicious DLL |
-| Command & Control | T1071.001 - Application Layer Protocol: Web Protocols | C2 communications via HTTPS (documented in SmoothOperator campaign reports) |
+| Initial Access | T1195.002 - Supply Chain Compromise: Compromise Software Supply Chain | Trojanized 3CX installer *(PDF lists T1195)* |
+| Execution | T1204.002 - User Execution: Malicious File | Trojanized MSI run via msiexec *(PDF lists T1204)* |
+| Defense Evasion | T1574.001 - Hijack Execution Flow: DLL | ffmpeg.dll side-loaded by 3CX application *(PDF lists T1574)* |
+| Defense Evasion | T1553.002 - Subvert Trust Controls: Code Signing | Installer signed with 3CX's valid certificate *(not in PDF - added)* |
+| Defense Evasion | T1620 - Reflective Code Loading | Shellcode decrypted and run inside the 3CX process; assumed with the DLL load *(not in PDF - added)* |
 
 ---
 
@@ -109,11 +108,10 @@ The 3CX supply-chain attack (March–April 2023) was attributed by Mandiant, Cro
 
 | Time | Event |
 |---|---|
-| 2023-04-03 13:26:37 | `msiexec /i 3cxdesktopapp-18.12.416.msi` executed (PID 6816, parent: explorer.exe) |
-| 13:26:37 | 3CX application directory populated with trojanized ffmpeg.dll |
-| 13:26:37–13:30 | 3CX app launches, loads ffmpeg.dll - malicious DLL executes shellcode, contacts C2 |
-| 13:26 | EDR alert fires - SOC182 triggered |
-| 13:30 | 3CX auto-update installs clean version 18.12.422 - malicious DLL overwritten |
+| 2023-04-03 13:26:37 | `cmd.exe` (PID 6816, parent: explorer.exe) runs `msiexec /i ...3cxdesktopapp-18.12.416.msi` from the Downloads folder |
+| 13:26 | EDR alert fires (SOC182) on the trojanized `app-18.12.416/ffmpeg.dll` |
+| 13:26:37-13:30:25 | Trojanized version on disk, assumed running; DLL load not logged, no network telemetry |
+| 13:30:25-13:31:00 | Squirrel auto-update installs clean version 18.12.422 into `app-18.12.422`; old version folder with the malicious DLL removed |
 
 ---
 
@@ -121,30 +119,30 @@ The 3CX supply-chain attack (March–April 2023) was attributed by Mandiant, Cro
 
 **True Positive - supply chain compromise, DPRK-attributed.**
 
-The trojanized 3CX installer (18.12.416) ran on Adriana. The malicious `ffmpeg.dll` was confirmed by hash (VT 51/70) and is the known payload from the March-April 2023 SmoothOperator supply chain attack attributed to Lazarus Group. The 4-minute window before the auto-update was sufficient for the payload to execute. The host must be treated as fully compromised.
+The trojanized 3CX installer (18.12.416) ran on Adriana. The malicious `ffmpeg.dll` was confirmed by hash (VT 51/70) and is the known SmoothOperator payload. The 4-minute window before the auto-update was enough for the DLL to load and run its shellcode, but not for the first C2 contact, which comes 7 days or more later. Treat the host as compromised until forensics rule out a second stage.
 
-**Severity reassessed: Critical.** The PDF rates this High. A confirmed DPRK APT implant on an endpoint is a Critical event regardless of the auto-update. The threat actor is a nation-state with demonstrated capability for persistent espionage and financial theft. Lateral movement and data staging are within this actor's documented capabilities.
+**Severity reassessed: Critical.** The PDF rates this High. A DPRK APT implant on an endpoint is Critical regardless of the auto-update.
 
 ---
 
 ## 8. Containment & escalation
 
 **Immediate:**
-- Isolate Adriana (172.16.17.96) from the network immediately.
-- Identify all other hosts in the environment with 3CX version 18.12.416 installed - they are presumed compromised. Check Endpoint Security for `3cxdesktopapp-18.12.416.msi` process history across all endpoints.
+- Isolate Adriana (172.16.17.96).
+- Find all other hosts with 3CX version 18.12.416 installed. Check Endpoint Security for `3cxdesktopapp-18.12.416.msi` process history across all endpoints.
 
 **Escalate to L2 / IR immediately:**
-- This is a nation-state threat actor (Lazarus Group / DPRK). Standard L1 containment is insufficient. IR team must perform full host forensics on Adriana.
-- Review network logs for outbound connections from Adriana to known SmoothOperator C2 infrastructure (published IOC lists from Mandiant, CrowdStrike, SentinelOne) in the 13:26–13:30 window.
-- Check for PSEXESVC.exe, scheduled tasks, new services, or registry run keys created in the infection window - Lazarus is known to establish multiple persistence mechanisms.
+- Full host forensics on Adriana.
+- Review network logs from 13:26 onward, not only the infection window, for connections from Adriana to the GitHub `IconStorages` repository and to known SmoothOperator C2 infrastructure (IOC lists from Mandiant, CrowdStrike, SentinelOne).
+- Check for PSEXESVC.exe, scheduled tasks, new services or registry run keys created in the infection window.
 
 **Eradication:**
-- Reimage Adriana after forensic collection - do not attempt to clean the malicious DLL in place given the actor's sophistication and the risk of additional implants.
-- Uninstall 3CX from all endpoints until security review confirms the version in use is clean.
+- Reimage Adriana after forensic collection.
+- Uninstall 3CX from all endpoints until the version in use is confirmed clean.
 
 **Hardening:**
-- Validate software supply chain integrity for all third-party applications - check for code-signing certificate validation policies.
-- Deploy application allowlisting to restrict DLL loading paths for known applications.
+- Review code-signing validation policies for third-party applications.
+- Deploy application allowlisting to restrict DLL loading paths.
 
 ---
 
