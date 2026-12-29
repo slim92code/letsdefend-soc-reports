@@ -15,6 +15,7 @@
 | Device action | Allowed (email delivered to inbox) |
 | Alert trigger reason | Redirected site contains a click fix type script for Lumma Stealer distribution |
 | Alert time | 2025-03-13 09:44 AM |
+| **Verdict** | **True Positive - the user ran the ClickFix command; Lumma Stealer C2 reached** |
 
 ---
 

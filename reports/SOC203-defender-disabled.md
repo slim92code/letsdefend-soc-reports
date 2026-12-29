@@ -10,6 +10,7 @@
 | EDR action | Disabled |
 | Alert time | 2023-05-31 09:14 AM |
 | Alert trigger | EventID 5001 - Defender real-time protection scanning was disabled |
+| **Verdict** | **True Positive - endpoint compromised; credential harvester executed, its output files not observed** |
 
 ---
 

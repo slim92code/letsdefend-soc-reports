@@ -11,6 +11,7 @@
 | File flagged | C:\Users\LetsDefend\Downloads\mimikatz_trunk\x64\Mimikatz.exe |
 | EDR action | Detected |
 | Alert time | 2023-04-18 10:36 AM |
+| **Verdict** | **True Positive - active compromise; lateral movement attempted toward the Domain Controller, outcome unknown** |
 
 ---
 
