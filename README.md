@@ -3,7 +3,7 @@
 I took ten alerts from [LetsDefend](https://letsdefend.io), a training platform for SOC analysts, and followed each one from the
 first signal to a verdict and next steps.
 
-I am Stevan Mrkšić, from Belgrade, looking for my first SOC analyst role, in Belgrade or remote.
+I am Stevan Mrkšić, from Belgrade, looking for my first SOC analyst role, in Serbia or remote.
 
 [LinkedIn](https://www.linkedin.com/in/stevan92mrksic/) ·
 [Purple Team Home Lab](https://github.com/slim92code/purple-team-lab)
