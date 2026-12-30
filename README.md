@@ -42,4 +42,4 @@ How the mapping was made, and where it differs from the one LetsDefend gives, is
 
 ---
 
-Profile: [app.letsdefend.io/user/stevaprogramiranje](https://app.letsdefend.io/user/stevaprogramiranje)*
+Profile: [app.letsdefend.io/user/stevaprogramiranje](https://app.letsdefend.io/user/stevaprogramiranje)
